@@ -6,7 +6,6 @@ const app = express();
 app.use(bodyParser.json());
 app.use(express.static('public'));
 
-// ডাটাবেজ ফাইলগুলো ইনিশিয়ালাইজ করা
 const db = {
     employees: new Datastore({ filename: 'employees.db', autoload: true }),
     attendance: new Datastore({ filename: 'attendance.db', autoload: true }),
@@ -14,7 +13,6 @@ const db = {
     admins: new Datastore({ filename: 'admins.db', autoload: true })
 };
 
-// ১. অ্যাডমিন রেজিস্ট্রেশন
 app.post('/api/admin/register-user', (req, res) => {
     const { username, password, role } = req.body;
     db.admins.findOne({ username }, (err, existing) => {
@@ -25,7 +23,6 @@ app.post('/api/admin/register-user', (req, res) => {
     });
 });
 
-// ২. অ্যাডমিন লগইন
 app.post('/api/admin/login-user', (req, res) => {
     const { username, password } = req.body;
     db.admins.findOne({ username, password }, (err, admin) => {
@@ -34,7 +31,6 @@ app.post('/api/admin/login-user', (req, res) => {
     });
 });
 
-// ৩. কোম্পানি সেটিংস গেট ও সেভ
 app.get('/api/settings', (req, res) => {
     db.settings.findOne({ id: 'config' }, (err, doc) => res.json(doc || {}));
 });
@@ -43,12 +39,10 @@ app.post('/api/settings', (req, res) => {
     db.settings.update({ id: 'config' }, { id: 'config', ...req.body }, { upsert: true }, () => res.json({ success: true }));
 });
 
-// ৪. এমপ্লয়ী লিস্ট দেখা
 app.get('/api/employees', (req, res) => {
     db.employees.find({}, (err, docs) => res.json(docs));
 });
 
-// ৫. নতুন এমপ্লয়ী রেজিস্টার করা
 app.post('/api/employees/register', (req, res) => {
     const { empId, name, hourlyRate } = req.body;
     db.employees.findOne({ empId }, (err, existing) => {
@@ -59,7 +53,6 @@ app.post('/api/employees/register', (req, res) => {
     });
 });
 
-// ৬. এমপ্লয়ী স্ট্যাটাস পরিবর্তন (Active/Inactive)
 app.patch('/api/employees/:empId/status', (req, res) => {
     const empId = req.params.empId;
     const { status } = req.body;
@@ -68,7 +61,6 @@ app.patch('/api/employees/:empId/status', (req, res) => {
     });
 });
 
-// ৭. এমপ্লয়ী ডিলিট করা
 app.delete('/api/employees/:empId', (req, res) => {
     const empId = req.params.empId;
     db.employees.remove({ empId }, {}, (err, numRemoved) => {
@@ -76,7 +68,6 @@ app.delete('/api/employees/:empId', (req, res) => {
     });
 });
 
-// ৮. স্টাফ চেক-ইন (Attendance)
 app.post('/api/attendance/check-in', (req, res) => {
     const { empId } = req.body;
     const today = new Date().toISOString().split('T')[0];
@@ -96,7 +87,6 @@ app.post('/api/attendance/check-in', (req, res) => {
     });
 });
 
-// ৯. স্টাফ চেক-আউট
 app.post('/api/attendance/check-out', (req, res) => {
     const { empId } = req.body;
     const today = new Date().toISOString().split('T')[0];
@@ -109,22 +99,41 @@ app.post('/api/attendance/check-out', (req, res) => {
     });
 });
 
-// ১০. মাসিক স্যালারি রিপোর্ট জেনারেট
 app.get('/api/admin/monthly-payroll', (req, res) => {
     const { year, month } = req.query;
+    const targetMonthPrefix = `${year}-${String(month).padStart(2, '0')}`;
+
     db.employees.find({}, (err, employees) => {
         db.attendance.find({}, (err, attendances) => {
             const payroll = employees.map(emp => {
-                let totalWorkedHours = 80; // আনুমানিক ক্যালকুলেশন বা ডিফলต์
-                let totalOvertimeHours = 5;
-                let totalSalary = (totalWorkedHours * emp.hourlyRate);
+                const empAttendances = attendances.filter(att => 
+                    att.empId === emp.empId && att.date && att.date.startsWith(targetMonthPrefix) && att.checkIn && att.checkOut
+                );
+
+                let totalWorkedHours = 0;
+                empAttendances.forEach(att => {
+                    const inTime = new Date(`1970-01-01T${att.checkIn}Z`);
+                    const outTime = new Date(`1970-01-01T${att.checkOut}Z`);
+                    let diffHours = (outTime - inTime) / (1000 * 60 * 60);
+                    if (diffHours > 0) totalWorkedHours += diffHours;
+                    else totalWorkedHours += 8; // যদি সঠিক টাইম স্ট্রিং না মিলে তবে ডিফলต์ ৮ ঘণ্টা ধরে হিসাব করবে
+                });
+
+                // যদি ওই মাসে কোনো এন্ট্রি না থাকে তবে জিরো দেখাবে
+                if(empAttendances.length === 0) {
+                    totalWorkedHours = 0;
+                }
+
+                const rate = parseFloat(emp.hourlyRate) || 0;
+                const totalSalary = (totalWorkedHours * rate).toFixed(2);
+
                 return {
                     empId: emp.empId,
                     name: emp.name,
-                    hourlyRate: emp.hourlyRate,
+                    hourlyRate: rate,
                     status: emp.status,
-                    totalWorkedHours,
-                    totalOvertimeHours,
+                    totalWorkedHours: totalWorkedHours.toFixed(2),
+                    totalOvertimeHours: "0.00",
                     totalSalary
                 };
             });
@@ -133,17 +142,26 @@ app.get('/api/admin/monthly-payroll', (req, res) => {
     });
 });
 
-// ১১. ডিটেইলড রিপোর্ট
 app.get('/api/admin/detailed-monthly-report', (req, res) => {
+    const { year, month } = req.query;
+    const targetMonthPrefix = `${year}-${String(month).padStart(2, '0')}`;
+
     db.employees.find({}, (err, employees) => {
-        const report = employees.map(emp => ({
-            empId: emp.empId,
-            name: emp.name,
-            dailyDetails: [
-                { date: '2026-08-01', status: 'Present', hours: 8 }
-            ]
-        }));
-        res.json(report);
+        db.attendance.find({}, (err, attendances) => {
+            const report = employees.map(emp => {
+                const empAtts = attendances.filter(att => att.empId === emp.empId && att.date && att.date.startsWith(targetMonthPrefix));
+                return {
+                    empId: emp.empId,
+                    name: emp.name,
+                    dailyDetails: empAtts.length > 0 ? empAtts.map(a => ({
+                        date: a.date,
+                        status: 'Present',
+                        hours: 8
+                    })) : []
+                };
+            });
+            res.json(report);
+        });
     });
 });
 
