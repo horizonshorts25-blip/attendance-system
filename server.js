@@ -279,3 +279,69 @@ app.patch('/api/employees/:empId/status', async (req, res) => {
         res.status(500).json({ error: 'Failed to update status' });
     }
 });
+// ১. পাবলিক হলিডে ও অ্যাটেনডেন্স রিপোর্টের API
+app.get('/api/admin/detailed-monthly-report', async (req, res) => {
+    try {
+        const { year, month, publicHolidays } = req.query; 
+        // publicHolidays: কমা দিয়ে আলাদা করা তারিখ, যেমন: "2026-08-15,2026-08-21"
+        
+        const holidayArray = publicHolidays ? publicHolidays.split(',') : [];
+        const logs = await Attendance.find();
+        const employees = await Employee.find();
+
+        const daysInMonth = new Date(year, month, 0).getDate();
+        
+        const fullReport = employees.map(emp => {
+            let totalWorkedHours = 0;
+            let totalOTHours = 0;
+            let holidayBonusHours = 0;
+            let dailyDetails = [];
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const currentDateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isHoliday = holidayArray.includes(currentDateStr);
+                
+                // স্টাফের ঐ নির্দিষ্ট দিনের লগ খোঁজা
+                const dayLogs = logs.filter(l => {
+                    const lDate = new Date(l.timestamp).toISOString().split('T')[0];
+                    return l.empId === emp.empId && lDate === currentDateStr;
+                });
+
+                if (dayLogs.length > 0) {
+                    // স্টাফ কাজ করেছে
+                    let hoursWorked = 8; // উদাহরণ হিসেবে ধরা (আপনার লগের চেক-ইন/আউট পার্থক্য থেকে)
+                    
+                    if (isHoliday) {
+                        // হলিডেতে কাজ করলে ১.৫ গুণ (Overtime/Special Rate)
+                        totalOTHours += (hoursWorked * 1.5);
+                        dailyDetails.push({ date: currentDateStr, status: 'Worked on Holiday (1.5x OT)', hours: hoursWorked * 1.5 });
+                    } else {
+                        totalWorkedHours += hoursWorked;
+                        dailyDetails.push({ date: currentDateStr, status: 'Present', hours: hoursWorked });
+                    }
+                } else {
+                    // স্টাফ কাজে আসেনি
+                    if (isHoliday) {
+                        // হলিডেতে না আসলেও ৮ ঘণ্টার পেইড স্যালারি মিলবে
+                        totalWorkedHours += 8;
+                        dailyDetails.push({ date: currentDateStr, status: 'Paid Public Holiday', hours: 8 });
+                    } else {
+                        dailyDetails.push({ date: currentDateStr, status: 'Absent', hours: 0 });
+                    }
+                }
+            }
+
+            return {
+                empId: emp.empId,
+                name: emp.name,
+                totalWorkedHours,
+                totalOTHours,
+                dailyDetails
+            };
+        });
+
+        res.json(fullReport);
+    } catch (err) {
+        res.status(500).json({ error: 'রিপোর্ট তৈরিতে সমস্যা হয়েছে' });
+    }
+});
