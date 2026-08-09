@@ -97,6 +97,43 @@
             </table>
         </div>
     </div>
+    <!-- 📅 Monthly Detailed Attendance Report -->
+<div class="card" style="margin-top: 25px; background: #fff; padding: 20px; border-radius: 8px;">
+    <h2>📅 ডেট-বাই-ডেট অ্যাটেনডেন্স ও পাবলিক হলিডে রিপোর্ট</h2>
+    
+    <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px;">
+        <div>
+            <label>মাস ও বছর:</label><br>
+            <input type="month" id="reportMonth" class="form-control" style="padding: 6px;">
+        </div>
+        <div>
+            <label>পাবলিক হলিডে তারিখ (YYYY-MM-DD):</label><br>
+            <input type="text" id="publicHolidays" placeholder="e.g. 2026-08-15, 2026-08-21" class="form-control" style="width: 250px; padding: 6px;">
+        </div>
+        <div style="align-self: flex-end;">
+            <button onclick="generateDetailedReport()" style="background: #28a745; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold;">
+                📊 রিপোর্ট দেখুন
+            </button>
+        </div>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table border="1" style="width: 100%; border-collapse: collapse; text-align: center;">
+            <thead>
+                <tr style="background: #e9ecef;">
+                    <th>Emp ID</th>
+                    <th>Name</th>
+                    <th>তারিখ</th>
+                    <th>স্ট্যাটাস</th>
+                    <th>ঘণ্টা (Hours)</th>
+                </tr>
+            </thead>
+            <tbody id="detailedReportTable">
+                <tr><td colspan="5">মাস সিলেক্ট করে 'রিপোর্ট দেখুন' এ ক্লিক করুন।</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
 
     <!-- 3. Register New Employee with Biometric Enrollment -->
     <div class="card">
@@ -405,6 +442,42 @@ async function toggleStatus(empId, currentStatus) {
             alert('স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে!');
         }
     }
+}
+async function generateDetailedReport() {
+    const monthValue = document.getElementById('reportMonth').value;
+    const holidays = document.getElementById('publicHolidays').value;
+
+    if (!monthValue) {
+        alert('দয়া করে মাস সিলেক্ট করুন!');
+        return;
+    }
+
+    const [year, month] = monthValue.split('-');
+    const res = await fetch(`/api/admin/detailed-monthly-report?year=${year}&month=${month}&publicHolidays=${encodeURIComponent(holidays)}`);
+    const data = await res.json();
+
+    const tableBody = document.getElementById('detailedReportTable');
+    tableBody.innerHTML = '';
+
+    data.forEach(emp => {
+        emp.dailyDetails.forEach(detail => {
+            let statusColor = '#333';
+            if (detail.status === 'Present') statusColor = '#28a745';
+            else if (detail.status === 'Absent') statusColor = '#dc3545';
+            else if (detail.status === 'Paid Public Holiday') statusColor = '#17a2b8';
+            else if (detail.status.includes('1.5x OT')) statusColor = '#ffc107';
+
+            tableBody.innerHTML += `
+                <tr>
+                    <td>${emp.empId}</td>
+                    <td><strong>${emp.name}</strong></td>
+                    <td>${detail.date}</td>
+                    <td style="color: ${statusColor}; font-weight: bold;">${detail.status}</td>
+                    <td>${detail.hours} hrs</td>
+                </tr>
+            `;
+        });
+    });
 }
 </script>
 
