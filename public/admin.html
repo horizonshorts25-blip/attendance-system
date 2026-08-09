@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR & Admin Control Panel</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f4f6f9; padding: 30px 15px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 900px; }
+        .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 25px; }
+        h2 { color: #1a202c; margin-bottom: 20px; font-size: 20px; text-align: center; }
+        label { font-size: 13px; font-weight: bold; color: #495057; display: block; margin-top: 10px; }
+        input { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ced4da; border-radius: 5px; }
+        button { width: 100%; padding: 11px; background: #007bff; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 15px; }
+        button:hover { background: #0056b3; }
+        .btn-reg { background: #28a745; }
+        .btn-reg:hover { background: #218838; }
+        .btn-scan { background: #17a2b8; }
+        .btn-scan:hover { background: #138496; }
+        .btn-print { background: #17a2b8; padding: 5px 10px; font-size: 12px; margin: 0; width: auto; }
+
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background-color: #f7fafc; color: #4a5568; font-weight: 600; }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .badge-in { background-color: #c6f6d5; color: #22543d; }
+        .badge-out { background-color: #fed7d7; color: #742a2a; }
+
+        /* Payslip Modal */
+        #payslipModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .payslip-box { background: white; padding: 30px; border-radius: 8px; width: 100%; max-width: 500px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .payslip-header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 15px; }
+        .payslip-row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 14px; }
+        .payslip-total { border-top: 2px dashed #333; margin-top: 15px; padding-top: 10px; font-weight: bold; font-size: 16px; color: #28a745; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #payslipBox, #payslipBox * { visibility: visible; }
+            #payslipBox { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: none; }
+            .no-print { display: none !important; }
+        }
+    </style>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+
+<div class="container">
+    
+    <!-- 1. Today's Attendance Logs -->
+    <div class="card">
+        <h2>Today's Live Attendance Report</h2>
+        <button onclick="loadTodayLogs()" style="margin-bottom: 10px; width: auto; padding: 8px 15px;">Refresh Logs</button>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Emp ID</th>
+                        <th>Name</th>
+                        <th>Status</th>
+                        <th>Check-In</th>
+                        <th>Check-Out</th>
+                        <th>Hours</th>
+                    </tr>
+                </thead>
+                <tbody id="todayLogsTable">
+                    <tr><td colspan="6" style="text-align: center;">Click refresh to load...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. Monthly Payroll -->
+    <div class="card">
+        <h2>Monthly Salary Report</h2>
+        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
+            <input type="month" id="selectedMonth" style="width: auto; padding: 8px; margin: 0;">
+            <button onclick="loadMonthlyPayroll()" style="width: auto; padding: 9px 15px; background: #17a2b8; margin: 0;">Generate Payroll</button>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Emp ID</th>
+                        <th>Name</th>
+                        <th>Hourly Rate</th>
+                        <th>Total Hours</th>
+                        <th>OT Hours</th>
+                        <th>Total Salary</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="payrollTable">
+                    <tr><td colspan="7" style="text-align: center;">Select month & click button...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. Register New Employee with Biometric Enrollment -->
+    <div class="card">
+        <h2>Register New Employee (With Biometric)</h2>
+        <label>Employee ID</label>
+        <input type="text" id="regEmpId" placeholder="e.g. EMP101">
+        
+        <label>Employee Name</label>
+        <input type="text" id="regName" placeholder="e.g. Tanvir Islam">
+        
+        <label>Password</label>
+        <input type="password" id="regPass" placeholder="Set password">
+        
+        <label>Hourly Rate</label>
+        <input type="number" id="regRate" placeholder="Default: 100">
+
+        <!-- Fingerprint Data Holder -->
+        <input type="hidden" id="fingerprintTemplate">
+        
+        <button type="button" class="btn-scan" onclick="captureFingerprintForRegistration()">1. Scan Fingerprint (Mantra)</button>
+        <p id="fpStatus" style="font-size: 12px; color: #666; margin-top: 5px; text-align: center;">Fingerprint not captured yet.</p>
+
+        <button class="btn-reg" onclick="registerEmployee()">2. Create Employee Account</button>
+    </div>
+
+</div>
+
+<!-- Salary Slip Modal -->
+<div id="payslipModal">
+    <div class="payslip-box" id="payslipBox">
+        <div class="payslip-header">
+            <h2>PAYSLIP / SALARY SLIP</h2>
+            <p style="font-size: 12px; color: #666;">Company Attendance & Payroll Management System</p>
+        </div>
+        <div id="payslipContent"></div>
+        <div class="no-print" style="margin-top: 20px; display: flex; gap: 10px;">
+            <button onclick="window.print()" style="background: #28a745;">Print / Save PDF</button>
+            <button onclick="closePayslip()" style="background: #6c757d;">Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.onload = function() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        document.getElementById('selectedMonth').value = `${yyyy}-${mm}`;
+        loadTodayLogs();
+    };
+
+    // Capture Fingerprint Data from Mantra Device
+    function captureFingerprintForRegistration() {
+        const statusLabel = document.getElementById('fpStatus');
+        statusLabel.innerText = "Please place finger on Mantra scanner...";
+
+        const mantraURL = "http://127.0.0.1:11100/rd/capture";
+        const captureXML = '<?xml version="1.0"?> <PidOptions ver="1.0"> <Opts fCount="1" fType="2" iCount="0" pCount="0" format="0" pidVer="2.0" timeout="10000" posh="UNKNOWN" env="P" /> </PidOptions>';
+
+        $.ajax({
+            type: "CAPTURE",
+            url: mantraURL,
+            data: captureXML,
+            contentType: "text/xml; charset=utf-8",
+            dataType: "text",
+            success: function (data) {
+                if ($(data).find('Resp').attr('errCode') === '0') {
+                    // Extract PidData / Ansi Template string
+                    const pidData = $(data).find('PidData').text() || $(data).find('Data').text();
+                    document.getElementById('fingerprintTemplate').value = pidData;
+                    statusLabel.innerText = "Fingerprint Captured Successfully! Now click Create Account.";
+                    statusLabel.style.color = "green";
+                } else {
+                    const errInfo = $(data).find('Resp').attr('errInfo') || "Capture failed!";
+                    statusLabel.innerText = "Error: " + errInfo;
+                    statusLabel.style.color = "red";
+                }
+            },
+            error: function () {
+                statusLabel.innerText = "Mantra Device disconnected or RD Service not running!";
+                statusLabel.style.color = "red";
+            }
+        });
+    }
+
+    // Register Employee API
+    async function registerEmployee() {
+        const empId = document.getElementById('regEmpId').value.trim();
+        const name = document.getElementById('regName').value.trim();
+        const password = document.getElementById('regPass').value.trim();
+        const hourlyRate = document.getElementById('regRate').value;
+        const fingerprintTemplate = document.getElementById('fingerprintTemplate').value;
+
+        if(!empId || !name || !password) {
+            alert("Please fill in ID, Name, and Password!");
+            return;
+        }
+
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ empId, name, password, hourlyRate, fingerprintTemplate })
+        });
+
+        const data = await res.json();
+        if(res.ok) {
+            alert(data.message);
+            document.getElementById('regEmpId').value = '';
+            document.getElementById('regName').value = '';
+            document.getElementById('regPass').value = '';
+            document.getElementById('regRate').value = '';
+            document.getElementById('fingerprintTemplate').value = '';
+            document.getElementById('fpStatus').innerText = "Fingerprint not captured yet.";
+            document.getElementById('fpStatus').style.color = "#666";
+            loadMonthlyPayroll();
+        } else {
+            alert(data.error);
+        }
+    }
+
+    async function loadTodayLogs() {
+        try {
+            const res = await fetch('/api/admin/today-records');
+            const data = await res.json();
+            const tableBody = document.getElementById('todayLogsTable');
+            tableBody.innerHTML = '';
+
+            if (data.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No check-ins recorded today.</td></tr>';
+                return;
+            }
+
+            data.forEach(item => {
+                const checkIn = item.checkInTime ? new Date(item.checkInTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
+                const checkOut = item.checkOutTime ? new Date(item.checkOutTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
+                const statusBadge = item.status === 'CHECKED_IN' 
+                    ? '<span class="badge badge-in">CHECKED IN</span>' 
+                    : '<span class="badge badge-out">CHECKED OUT</span>';
+
+                tableBody.innerHTML += `
+                    <tr>
+                        <td>${item.empId}</td>
+                        <td><strong>${item.employeeName}</strong></td>
+                        <td>${statusBadge}</td>
+                        <td>${checkIn}</td>
+                        <td>${checkOut}</td>
+                        <td>${item.totalHoursWorked || 0} hrs</td>
+                    </tr>
+                `;
+            });
+        } catch (err) { console.error(err); }
+    }
+
+    async function loadMonthlyPayroll() {
+        try {
+            const res = await fetch('/api/admin/monthly-payroll');
+            const data = await res.json();
+            const tableBody = document.getElementById('payrollTable');
+            tableBody.innerHTML = '';
+
+            if (data.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center;">No employees found.</td></tr>';
+                return;
+            }
+
+            data.forEach(emp => {
+                tableBody.innerHTML += `
+                    <tr>
+                        <td>${emp.empId}</td>
+                        <td><strong>${emp.name}</strong></td>
+                        <td>${emp.hourlyRate}</td>
+                        <td>${emp.totalWorkedHours} hrs</td>
+                        <td>${emp.totalOvertimeHours} hrs</td>
+                        <td><strong style="color: #28a745;">${emp.totalSalary}</strong></td>
+                        <td><button class="btn-print" onclick="generatePayslip('${emp.empId}')">Print Slip</button></td>
+                    </tr>
+                `;
+            });
+        } catch (err) { console.error(err); }
+    }
+
+    async function generatePayslip(empId) {
+        const monthVal = document.getElementById('selectedMonth').value;
+        let payPeriodText = monthVal ? new Date(monthVal.split('-')[0], monthVal.split('-')[1] - 1).toLocaleString('default', { month: 'long', year: 'numeric' }) : new Date().toLocaleString('default', { month: 'long', year: 'numeric' });
+
+        const res = await fetch('/api/salary-report/' + empId);
+        const data = await res.json();
+
+        if (res.ok) {
+            const content = document.getElementById('payslipContent');
+            content.innerHTML = `
+                <div class="payslip-row" style="background: #f8f9fa; padding: 6px 10px; border-radius: 4px; margin-bottom: 12px; border: 1px solid #e9ecef;">
+                    <span><strong>Pay Period:</strong> ${payPeriodText}</span>
+                    <span><strong>Issue Date:</strong> ${new Date().toLocaleDateString()}</span>
+                </div>
+                <div class="payslip-row"><span><strong>Emp ID:</strong> ${data.empId}</span><span><strong>Employee Name:</strong> ${data.name}</span></div>
+                <hr style="margin: 10px 0;">
+                <div class="payslip-row"><span>Total Worked Hours:</span><span>${data.totalWorkedHours} Hours</span></div>
+                <div class="payslip-row"><span>Hourly Pay Rate:</span><span>${data.hourlyRate}</span></div>
+                <div class="payslip-row"><span>Regular Earnings:</span><span>${data.regularPay}</span></div>
+                <hr style="margin: 5px 0;">
+                <div class="payslip-row"><span>Total Overtime Hours:</span><span>${data.totalOvertimeHours} Hours</span></div>
+                <div class="payslip-row"><span>Overtime Pay Rate:</span><span>${data.overtimeRate}</span></div>
+                <div class="payslip-row"><span>Overtime Earnings:</span><span>${data.overtimePay}</span></div>
+                <div class="payslip-row payslip-total"><span>Net Payable Amount:</span><span>${data.totalSalary}</span></div>
+            `;
+            document.getElementById('payslipModal').style.display = 'flex';
+        }
+    }
+
+    function closePayslip() { document.getElementById('payslipModal').style.display = 'none'; }
+</script>
+
+</body>
+</html>
