@@ -256,4 +256,26 @@ app.get('/api/admin/monthly-payroll', async (req, res) => {
 });
 
 // 11. Start Server
-app.listen(5000, () => console.log("Server running on http://localhost:5000"));
+app.listen(5000, () => console.log("Server running on http://localhost:5000"));// ১. স্টাফ ডাটাবেজ থেকে চিরতরে মুছে ফেলার API (Delete)
+app.delete('/api/employees/:empId', async (req, res) => {
+    try {
+        const { empId } = req.params;
+        await Employee.deleteOne({ empId });
+        await Attendance.deleteMany({ empId });
+        res.json({ message: 'Employee deleted successfully' });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to delete employee' });
+    }
+});
+
+// ২. স্টাফকে Active/Inactive করার API (Resigned/Deactivate)
+app.patch('/api/employees/:empId/status', async (req, res) => {
+    try {
+        const { empId } = req.params;
+        const { status } = req.body; // 'active' অথবা 'inactive'
+        await Employee.updateOne({ empId }, { $set: { status } });
+        res.json({ message: 'Status updated successfully' });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to update status' });
+    }
+});
