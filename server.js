@@ -180,13 +180,25 @@ app.get('/api/salary-report/:empId', async (req, res) => {
         const records = await Attendance.find({ empId, status: 'CHECKED_OUT' });
         let totalWorkedHours = 0, totalOvertimeHours = 0;
 
-        records.forEach(r => {
+       records.forEach(r => {
+        // রেকর্ডটির তারিখ রবিবার (Sunday) কি না চেক করা
+        const workDate = new Date(r.date);
+        const isSunday = workDate.getDay() === 0; // 0 মানে Sunday
+
+        if (isSunday) {
+            // রবিবার কাজ করলে পুরো সময়টাই ওভারটাইম হিসেবে গণ্য হবে
+            totalOvertimeHours += r.totalHoursWorked;
+        } else {
+            // অন্য সাধারণ দিনে সাধারণ ঘণ্টা ও ওভারটাইমের স্বাভাবিক হিসাব
             totalWorkedHours += r.totalHoursWorked;
             totalOvertimeHours += r.overtimeHours;
-        });
+        }
+    });
 
-        const regularPay = totalWorkedHours * employee.hourlyRate;
-        const overtimePay = totalOvertimeHours * employee.overtimeRate;
+    // স্যালারি এবং ১.৫ গুণ রেটে ওভারটাইমের হিসাব
+    const overtimeRate = employee.hourlyRate * 1.5; // দেড় গুণ ওভারটাইম রেট
+    const regularPay = totalWorkedHours * employee.hourlyRate;
+    const overtimePay = totalOvertimeHours * overtimeRate;
 
         res.json({
             empId: employee.empId,
