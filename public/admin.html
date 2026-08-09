@@ -13,16 +13,17 @@
         th, td { padding: 10px; border: 1px solid #ddd; text-align: center; }
         th { background: #f8f9fa; }
         .form-control { padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; margin-bottom: 10px; }
-        .btn { padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn { padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin: 2px; }
         .btn-success { background: #28a745; color: white; }
         .btn-danger { background: #dc3545; color: white; }
+        .btn-warning { background: #ffc107; color: black; }
         .btn-primary { background: #007bff; color: white; }
     </style>
 </head>
 <body>
     <div class="container">
         
-        <!-- 🏢 Company & Work Settings -->
+        <!-- ⚙️ 1. Company & Work Settings -->
         <div class="card">
             <h2>⚙️ Company & Work Settings</h2>
             <div style="display: flex; gap: 15px; flex-wrap: wrap;">
@@ -42,7 +43,7 @@
             <button class="btn btn-primary" onclick="saveCompanySettings()">Save Settings</button>
         </div>
 
-        <!-- 👥 Registered Employees -->
+        <!-- 👥 2. Employee List (With Active/Inactive & Delete Buttons) -->
         <div class="card">
             <h2>👥 Employee List</h2>
             <div style="overflow-x: auto;">
@@ -83,7 +84,7 @@
             <button class="btn btn-primary" onclick="registerEmployee()">Register & Scan Fingerprint</button>
         </div>
 
-        <!-- 💰 Monthly Payroll -->
+        <!-- 💰 4. Monthly Payroll -->
         <div class="card">
             <h2>💰 Monthly Salary Report</h2>
             <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
@@ -110,7 +111,7 @@
             </div>
         </div>
 
-        <!-- 📅 Daily Attendance & Public Holiday Report -->
+        <!-- 📅 5. Daily Attendance & Public Holiday Report -->
         <div class="card">
             <h2>📅 Daily Attendance & Public Holiday Report</h2>
             <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px;">
@@ -148,7 +149,7 @@
     </div>
 
     <script>
-        // Settings Handlers
+        // Load Company Settings
         async function loadCompanySettings() {
             try {
                 const res = await fetch('/api/settings');
@@ -161,6 +162,7 @@
             } catch(e) { console.error(e); }
         }
 
+        // Save Settings
         async function saveCompanySettings() {
             const companyName = document.getElementById('companyName').value;
             const shiftHours = document.getElementById('shiftHours').value;
@@ -174,7 +176,7 @@
             if(res.ok) alert('Settings Saved Successfully!');
         }
 
-        // Employee Handlers
+        // Load Employee List with Activate/Deactivate & Delete Buttons
         async function loadEmployees() {
             try {
                 const res = await fetch('/api/employees');
@@ -182,13 +184,17 @@
                 const table = document.getElementById('employeeTable');
                 table.innerHTML = '';
                 employees.forEach(emp => {
+                    const isInactive = emp.status === 'inactive';
                     table.innerHTML += `
                         <tr>
                             <td>${emp.empId}</td>
-                            <td>${emp.name}</td>
+                            <td><strong>${emp.name}</strong></td>
                             <td>$${emp.hourlyRate}</td>
-                            <td><span style="color: ${emp.status === 'inactive' ? 'red' : 'green'}; font-weight: bold;">${emp.status || 'active'}</span></td>
+                            <td><span style="color: ${isInactive ? 'red' : 'green'}; font-weight: bold;">${isInactive ? 'Inactive' : 'Active'}</span></td>
                             <td>
+                                <button class="btn ${isInactive ? 'btn-success' : 'btn-warning'}" onclick="toggleStatus('${emp.empId}', '${emp.status || 'active'}')">
+                                    ${isInactive ? 'Activate' : 'Deactivate'}
+                                </button>
                                 <button class="btn btn-danger" onclick="deleteEmployee('${emp.empId}')">Delete</button>
                             </td>
                         </tr>
@@ -197,6 +203,7 @@
             } catch (err) { console.error(err); }
         }
 
+        // Register Employee
         async function registerEmployee() {
             const empId = document.getElementById('regEmpId').value;
             const name = document.getElementById('regName').value;
@@ -218,7 +225,7 @@
             }
         }
 
-        // Payroll Handler
+        // Load Monthly Payroll
         async function loadMonthlyPayroll() {
             const monthVal = document.getElementById('selectedMonth').value;
             if(!monthVal) return alert('Select a month!');
@@ -229,6 +236,7 @@
                 const table = document.getElementById('payrollTable');
                 table.innerHTML = '';
                 data.forEach(emp => {
+                    const isInactive = emp.status === 'inactive';
                     table.innerHTML += `
                         <tr>
                             <td>${emp.empId}</td>
@@ -238,8 +246,8 @@
                             <td>${emp.totalOvertimeHours} hrs</td>
                             <td style="color: #28a745; font-weight: bold;">$${emp.totalSalary}</td>
                             <td style="white-space: nowrap;">
-                                <button class="btn" style="background: ${emp.status === 'inactive' ? '#28a745' : '#ffc107'}; color: white;" onclick="toggleStatus('${emp.empId}', '${emp.status || 'active'}')">
-                                    ${emp.status === 'inactive' ? 'Activate' : 'Deactivate'}
+                                <button class="btn ${isInactive ? 'btn-success' : 'btn-warning'}" onclick="toggleStatus('${emp.empId}', '${emp.status || 'active'}')">
+                                    ${isInactive ? 'Activate' : 'Deactivate'}
                                 </button>
                                 <button class="btn btn-danger" onclick="deleteEmployee('${emp.empId}')">Delete</button>
                             </td>
@@ -249,7 +257,7 @@
             } catch (err) { console.error(err); }
         }
 
-        // Detailed Report Handler
+        // Generate Detailed Attendance Report
         async function generateDetailedReport() {
             const monthValue = document.getElementById('reportMonth').value;
             const holidays = document.getElementById('publicHolidays').value;
@@ -283,6 +291,7 @@
             });
         }
 
+        // Toggle Status (Activate / Deactivate)
         async function toggleStatus(empId, currentStatus) {
             const newStatus = currentStatus === 'inactive' ? 'active' : 'inactive';
             const res = await fetch(`/api/employees/${empId}/status`, {
@@ -290,17 +299,24 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ status: newStatus })
             });
-            if (res.ok) { alert('Status updated!'); location.reload(); }
-        }
-
-        async function deleteEmployee(empId) {
-            if (confirm('Are you sure you want to delete this employee?')) {
-                const res = await fetch(`/api/employees/${empId}`, { method: 'DELETE' });
-                if (res.ok) { alert('Employee deleted successfully!'); location.reload(); }
+            if (res.ok) { 
+                alert(`Employee status updated to ${newStatus}!`); 
+                location.reload(); 
             }
         }
 
-        // Init
+        // Delete Employee Completely
+        async function deleteEmployee(empId) {
+            if (confirm(`Are you sure you want to delete employee ${empId}?`)) {
+                const res = await fetch(`/api/employees/${empId}`, { method: 'DELETE' });
+                if (res.ok) { 
+                    alert('Employee deleted successfully!'); 
+                    location.reload(); 
+                }
+            }
+        }
+
+        // Initialize Page Data
         loadCompanySettings();
         loadEmployees();
     </script>
