@@ -1,0 +1,15 @@
+{
+  "short_name": "Attendance",
+  "name": "Employee Attendance Portal",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": "/index.html",
+  "background_color": "#ffffff",
+  "theme_color": "#28a745",
+  "display": "standalone"
+}
