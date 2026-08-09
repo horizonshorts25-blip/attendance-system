@@ -301,7 +301,16 @@
                         <td>${emp.totalWorkedHours} hrs</td>
                         <td>${emp.totalOvertimeHours} hrs</td>
                         <td><strong style="color: #28a745;">${emp.totalSalary}</strong></td>
-                        <td><button class="btn-print" onclick="generatePayslip('${emp.empId}')">Print Slip</button></td>
+   <td style="white-space: nowrap;">
+    <button onclick="toggleStatus('${emp.empId}', '${emp.status || 'active'}')" 
+            style="background: ${emp.status === 'inactive' ? '#28a745' : '#ffc107'}; color: black; border: none; padding: 5px 8px; border-radius: 4px; cursor: pointer; margin-right: 5px; font-weight: bold;">
+        ${emp.status === 'inactive' ? '✅ Activate' : '⏸️ Inactive'}
+    </button>
+    <button onclick="deleteEmployee('${emp.empId}')" 
+            style="background: #dc3545; color: white; border: none; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-weight: bold;">
+        🗑️ Delete
+    </button>
+</td>
                     </tr>
                 `;
             });
@@ -363,6 +372,39 @@ function saveCompanySettings() {
     localStorage.setItem('companyPhone', phone);
 
     alert('Company Settings Saved Successfully!');
+}
+// স্টাফ চিরতরে মুছে ফেলা (যেমন: রাম, রহিম বা ডেমো ডাটা)
+async function deleteEmployee(empId) {
+    if (confirm(`আপনি কি সত্যিই ${empId} আইডিটি চিরতরে মুছে ফেলতে চান?`)) {
+        const res = await fetch(`/api/employees/${empId}`, { method: 'DELETE' });
+        if (res.ok) {
+            alert('স্টাফ সফলতা সহকারে মুছে ফেলা হয়েছে!');
+            location.reload();
+        } else {
+            alert('মুছে ফেলতে সমস্যা হয়েছে!');
+        }
+    }
+}
+
+// স্টাফকে Active / Resigned (Inactive) করা
+async function toggleStatus(empId, currentStatus) {
+    const newStatus = currentStatus === 'inactive' ? 'active' : 'inactive';
+    const actionText = newStatus === 'inactive' ? 'Resigned/Inactive' : 'Active';
+
+    if (confirm(`আপনি কি এই স্টাফকে ${actionText} করতে চান?`)) {
+        const res = await fetch(`/api/employees/${empId}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus })
+        });
+
+        if (res.ok) {
+            alert(`স্টাফ সফলভাবে ${actionText} করা হয়েছে!`);
+            location.reload();
+        } else {
+            alert('স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে!');
+        }
+    }
 }
 </script>
 
