@@ -151,6 +151,24 @@
     </div>
 </div>
 
+<!-- Company Settings Section -->
+<div style="background: #ffffff; padding: 20px; border-radius: 8px; margin-top: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+    <h3>🏢 Company Settings</h3>
+    <div style="display: flex; flex-direction: column; gap: 10px; max-width: 400px;">
+        <label>Company Name:</label>
+        <input type="text" id="companyNameInput" placeholder="Enter Company Name">
+        
+        <label>Company Address:</label>
+        <input type="text" id="companyAddressInput" placeholder="Enter Company Address">
+        
+        <label>Company Phone:</label>
+        <input type="text" id="companyPhoneInput" placeholder="Enter Phone Number">
+        
+        <button onclick="saveCompanySettings()" style="padding: 10px; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">
+            Save Settings
+        </button>
+    </div>
+</div>
 <script>
     window.onload = function() {
         const today = new Date();
@@ -300,6 +318,11 @@
         if (res.ok) {
             const content = document.getElementById('payslipContent');
             content.innerHTML = `
+            <div style="text-align: center; border-bottom: 2px solid #ddd; padding-bottom: 10px; margin-bottom: 15px;">
+    <h2 style="margin: 0; color: #333;">${localStorage.getItem('companyName') || 'GREENLAND RECYCLE ENTERPRISE'}</h2>
+    <p style="margin: 5px 0; font-size: 13px; color: #555;">${localStorage.getItem('companyAddress') || 'Greenland Recycling Enterprise, Factory 5, Lorong 2, Ind. Estate, 86000 Kluang, Johor'}</p>
+    ${localStorage.getItem('companyPhone') ? `<p style="margin: 0; font-size: 12px; color: #555;">Phone: ${localStorage.getItem('companyPhone')}</p>` : ''}
+</div>
                 <div class="payslip-row" style="background: #f8f9fa; padding: 6px 10px; border-radius: 4px; margin-bottom: 12px; border: 1px solid #e9ecef;">
                     <span><strong>Pay Period:</strong> ${payPeriodText}</span>
                     <span><strong>Issue Date:</strong> ${new Date().toLocaleDateString()}</span>
@@ -320,6 +343,27 @@
     }
 
     function closePayslip() { document.getElementById('payslipModal').style.display = 'none'; }
+    // ১. ব্রাউজার লোড হলে সেভ থাকা সেটিংস ইনপুট বক্সে বসানো
+window.addEventListener('DOMContentLoaded', () => {
+    if(document.getElementById('companyNameInput')) {
+        document.getElementById('companyNameInput').value = localStorage.getItem('companyName') || 'GREENLAND RECYCLE ENTERPRISE';
+        document.getElementById('companyAddressInput').value = localStorage.getItem('companyAddress') || 'Greenland Recycling Enterprise, Factory 5, Lorong 2, Ind. Estate, 86000 Kluang, Johor';
+        document.getElementById('companyPhoneInput').value = localStorage.getItem('companyPhone') || '';
+    }
+});
+
+// ২. সেটিংস সেভ করার ফাংশন
+function saveCompanySettings() {
+    const name = document.getElementById('companyNameInput').value.trim();
+    const address = document.getElementById('companyAddressInput').value.trim();
+    const phone = document.getElementById('companyPhoneInput').value.trim();
+
+    localStorage.setItem('companyName', name);
+    localStorage.setItem('companyAddress', address);
+    localStorage.setItem('companyPhone', phone);
+
+    alert('Company Settings Saved Successfully!');
+}
 </script>
 
 </body>
