@@ -12,15 +12,37 @@
         table { width: 100%; border-collapse: collapse; margin-top: 15px; }
         th, td { padding: 10px; border: 1px solid #ddd; text-align: center; }
         th { background: #f8f9fa; }
-        .form-control { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        .form-control { padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; margin-bottom: 10px; }
         .btn { padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
         .btn-success { background: #28a745; color: white; }
         .btn-danger { background: #dc3545; color: white; }
+        .btn-primary { background: #007bff; color: white; }
     </style>
 </head>
 <body>
     <div class="container">
-        <!-- 1. Registered Employees -->
+        
+        <!-- 🏢 Company & Work Settings -->
+        <div class="card">
+            <h2>⚙️ Company & Work Settings</h2>
+            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <label>Company Name:</label>
+                    <input type="text" id="companyName" class="form-control" placeholder="e.g. My Company">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label>Work Shift Hours per Day:</label>
+                    <input type="number" id="shiftHours" class="form-control" placeholder="e.g. 8">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label>Sunday Overtime Rate (Multiplier):</label>
+                    <input type="number" step="0.1" id="sundayOtRate" class="form-control" placeholder="e.g. 1.5 or 2.0">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveCompanySettings()">Save Settings</button>
+        </div>
+
+        <!-- 👥 Registered Employees -->
         <div class="card">
             <h2>👥 Employee List</h2>
             <div style="overflow-x: auto;">
@@ -41,9 +63,29 @@
             </div>
         </div>
 
-        <!-- 2. Monthly Payroll -->
+        <!-- ➕ 3. Register New Employee with Biometric -->
         <div class="card">
-            <h2>Monthly Salary Report</h2>
+            <h2>➕ Register New Employee (With Biometric)</h2>
+            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <label>Employee ID:</label>
+                    <input type="text" id="regEmpId" class="form-control" placeholder="e.g. EMP101">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label>Employee Name:</label>
+                    <input type="text" id="regName" class="form-control" placeholder="e.g. Tanvir Islam">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label>Hourly Rate ($):</label>
+                    <input type="number" id="regRate" class="form-control" placeholder="e.g. 10">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="registerEmployee()">Register & Scan Fingerprint</button>
+        </div>
+
+        <!-- 💰 Monthly Payroll -->
+        <div class="card">
+            <h2>💰 Monthly Salary Report</h2>
             <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
                 <input type="month" id="selectedMonth" class="form-control" style="width: auto;">
                 <button class="btn btn-success" onclick="loadMonthlyPayroll()">Generate Payroll</button>
@@ -68,13 +110,13 @@
             </div>
         </div>
 
-        <!-- 3. Daily Attendance & Public Holiday Report -->
+        <!-- 📅 Daily Attendance & Public Holiday Report -->
         <div class="card">
             <h2>📅 Daily Attendance & Public Holiday Report</h2>
             <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px;">
                 <div>
                     <label>Select Month & Year:</label><br>
-                    <input type="month" id="reportMonth" class="form-control" style="padding: 6px;">
+                    <input type="month" id="reportMonth" class="form-control" style="padding: 6px; width: auto;">
                 </div>
                 <div>
                     <label>Public Holidays (YYYY-MM-DD):</label><br>
@@ -102,9 +144,37 @@
                 </table>
             </div>
         </div>
+
     </div>
 
     <script>
+        // Settings Handlers
+        async function loadCompanySettings() {
+            try {
+                const res = await fetch('/api/settings');
+                const settings = await res.json();
+                if(settings) {
+                    if(settings.companyName) document.getElementById('companyName').value = settings.companyName;
+                    if(settings.shiftHours) document.getElementById('shiftHours').value = settings.shiftHours;
+                    if(settings.sundayOtRate) document.getElementById('sundayOtRate').value = settings.sundayOtRate;
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        async function saveCompanySettings() {
+            const companyName = document.getElementById('companyName').value;
+            const shiftHours = document.getElementById('shiftHours').value;
+            const sundayOtRate = document.getElementById('sundayOtRate').value;
+
+            const res = await fetch('/api/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ companyName, shiftHours, sundayOtRate })
+            });
+            if(res.ok) alert('Settings Saved Successfully!');
+        }
+
+        // Employee Handlers
         async function loadEmployees() {
             try {
                 const res = await fetch('/api/employees');
@@ -127,6 +197,28 @@
             } catch (err) { console.error(err); }
         }
 
+        async function registerEmployee() {
+            const empId = document.getElementById('regEmpId').value;
+            const name = document.getElementById('regName').value;
+            const hourlyRate = document.getElementById('regRate').value;
+
+            if(!empId || !name || !hourlyRate) return alert('Please fill all fields!');
+
+            const res = await fetch('/api/employees/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ empId, name, hourlyRate })
+            });
+
+            if(res.ok) {
+                alert('Employee registered successfully!');
+                location.reload();
+            } else {
+                alert('Failed to register employee.');
+            }
+        }
+
+        // Payroll Handler
         async function loadMonthlyPayroll() {
             const monthVal = document.getElementById('selectedMonth').value;
             if(!monthVal) return alert('Select a month!');
@@ -157,6 +249,7 @@
             } catch (err) { console.error(err); }
         }
 
+        // Detailed Report Handler
         async function generateDetailedReport() {
             const monthValue = document.getElementById('reportMonth').value;
             const holidays = document.getElementById('publicHolidays').value;
@@ -207,6 +300,8 @@
             }
         }
 
+        // Init
+        loadCompanySettings();
         loadEmployees();
     </script>
 </body>
