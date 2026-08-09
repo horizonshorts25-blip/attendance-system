@@ -345,3 +345,26 @@ app.get('/api/admin/detailed-monthly-report', async (req, res) => {
         res.status(500).json({ error: 'রিপোর্ট তৈরিতে সমস্যা হয়েছে' });
     }
 });
+// Admin / HR Multi-User Login API
+const adminAccounts = [];
+
+app.post('/api/admin/register-user', (req, res) => {
+    const { username, password, role } = req.body;
+    if (!username || !password) return res.status(400).json({ error: 'Please fill all fields!' });
+    
+    const exists = adminAccounts.find(u => u.username === username);
+    if (exists) return res.status(400).json({ error: 'Username already exists!' });
+
+    adminAccounts.push({ username, password, role: role || 'Manager' });
+    res.json({ success: true, message: 'Account created successfully!' });
+});
+
+app.post('/api/admin/login-user', (req, res) => {
+    const { username, password } = req.body;
+    const user = adminAccounts.find(u => u.username === username && u.password === password);
+    if (user) {
+        res.json({ success: true, username: user.username, role: user.role });
+    } else {
+        res.status(401).json({ error: 'Invalid Username or Password!' });
+    }
+});
