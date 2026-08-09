@@ -22,134 +22,237 @@
 </head>
 <body>
     <div class="container">
-        
-        <!-- ⚙️ 1. Company & Work Settings -->
-        <div class="card">
-            <h2>⚙️ Company & Work Settings</h2>
-            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-                <div style="flex: 1; min-width: 200px;">
-                    <label>Company Name:</label>
-                    <input type="text" id="companyName" class="form-control" placeholder="e.g. My Company">
-                </div>
-                <div style="flex: 1; min-width: 200px;">
-                    <label>Work Shift Hours per Day:</label>
-                    <input type="number" id="shiftHours" class="form-control" placeholder="e.g. 8">
-                </div>
-                <div style="flex: 1; min-width: 200px;">
-                    <label>Sunday Overtime Rate (Multiplier):</label>
-                    <input type="number" step="0.1" id="sundayOtRate" class="form-control" placeholder="e.g. 1.5 or 2.0">
-                </div>
-            </div>
-            <button class="btn btn-primary" onclick="saveCompanySettings()">Save Settings</button>
-        </div>
 
-        <!-- 👥 2. Employee List (With Active/Inactive & Delete Buttons) -->
-        <div class="card">
-            <h2>👥 Employee List</h2>
-            <div style="overflow-x: auto;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Emp ID</th>
-                            <th>Name</th>
-                            <th>Hourly Rate ($)</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="employeeTable">
-                        <tr><td colspan="5">Loading employees...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <!-- 🔐 HR / Admin Access Panel (লগইন ও নতুন এডমিন অ্যাকাউন্ট তৈরি) -->
+        <div id="authSection" class="card" style="max-width: 850px; margin: 30px auto; padding: 25px;">
+            <h2 style="text-align: center; color: #007bff; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;">🛡️ HR / Admin Access Portal</h2>
+            
+            <div style="display: flex; gap: 30px; flex-wrap: wrap;">
+                
+                <!-- 🔑 1. Admin Login -->
+                <div style="flex: 1; min-width: 280px; padding-right: 20px; border-right: 1px solid #eee;">
+                    <h3 style="color: #007bff; margin-top: 0;">🔑 Admin / HR Login</h3>
+                    <label>Username:</label>
+                    <input type="text" id="loginUser" class="form-control" placeholder="Enter Username">
+                    
+                    <label>Password:</label>
+                    <input type="password" id="loginPass" class="form-control" placeholder="Enter Password">
+                    
+                    <button class="btn btn-primary" style="width: 100%; margin-top: 10px; padding: 10px;" onclick="adminLogin()">Login to Dashboard</button>
+                </div>
 
-        <!-- ➕ 3. Register New Employee with Biometric -->
-        <div class="card">
-            <h2>➕ Register New Employee (With Biometric)</h2>
-            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-                <div style="flex: 1; min-width: 200px;">
-                    <label>Employee ID:</label>
-                    <input type="text" id="regEmpId" class="form-control" placeholder="e.g. EMP101">
+                <!-- ➕ 2. Create Admin Account -->
+                <div style="flex: 1; min-width: 280px;">
+                    <h3 style="color: #28a745; margin-top: 0;">➕ Create Admin / HR Account</h3>
+                    <label>New Username:</label>
+                    <input type="text" id="regUser" class="form-control" placeholder="Choose Username">
+                    
+                    <label>New Password:</label>
+                    <input type="password" id="regPass" class="form-control" placeholder="Choose Password">
+                    
+                    <label>Role:</label>
+                    <select id="regRole" class="form-control">
+                        <option value="HR Officer">HR Officer</option>
+                        <option value="Manager">Manager</option>
+                        <option value="Super Admin">Super Admin</option>
+                    </select>
+                    
+                    <button class="btn btn-success" style="width: 100%; margin-top: 10px; padding: 10px;" onclick="createAdminAccount()">Create Account</button>
                 </div>
-                <div style="flex: 1; min-width: 200px;">
-                    <label>Employee Name:</label>
-                    <input type="text" id="regName" class="form-control" placeholder="e.g. Tanvir Islam">
-                </div>
-                <div style="flex: 1; min-width: 200px;">
-                    <label>Hourly Rate ($):</label>
-                    <input type="number" id="regRate" class="form-control" placeholder="e.g. 10">
-                </div>
-            </div>
-            <button class="btn btn-primary" onclick="registerEmployee()">Register & Scan Fingerprint</button>
-        </div>
 
-        <!-- 💰 4. Monthly Payroll -->
-        <div class="card">
-            <h2>💰 Monthly Salary Report</h2>
-            <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
-                <input type="month" id="selectedMonth" class="form-control" style="width: auto;">
-                <button class="btn btn-success" onclick="loadMonthlyPayroll()">Generate Payroll</button>
-            </div>
-            <div style="overflow-x: auto;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Emp ID</th>
-                            <th>Name</th>
-                            <th>Hourly Rate</th>
-                            <th>Total Hours</th>
-                            <th>OT Hours</th>
-                            <th>Total Salary</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="payrollTable">
-                        <tr><td colspan="7" style="text-align: center;">Select a month and click Generate Payroll</td></tr>
-                    </tbody>
-                </table>
             </div>
         </div>
 
-        <!-- 📅 5. Daily Attendance & Public Holiday Report -->
-        <div class="card">
-            <h2>📅 Daily Attendance & Public Holiday Report</h2>
-            <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px;">
-                <div>
-                    <label>Select Month & Year:</label><br>
-                    <input type="month" id="reportMonth" class="form-control" style="padding: 6px; width: auto;">
+        <!-- 🏢 Main Protected Dashboard (আগের সব ফিচার হুবহু নিচে আছে) -->
+        <div id="mainDashboard" style="display: none;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: #fff; padding: 15px; border-radius: 8px;">
+                <h2 id="welcomeMsg" style="margin: 0; color: #007bff;">Welcome to Admin Dashboard</h2>
+                <button class="btn btn-danger" onclick="logout()">🔒 Logout</button>
+            </div>
+
+            <!-- ⚙️ 1. Company & Work Settings -->
+            <div class="card">
+                <h2>⚙️ Company & Work Settings</h2>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 200px;">
+                        <label>Company Name:</label>
+                        <input type="text" id="companyName" class="form-control" placeholder="e.g. My Company">
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label>Work Shift Hours per Day:</label>
+                        <input type="number" id="shiftHours" class="form-control" placeholder="e.g. 8">
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label>Sunday Overtime Rate (Multiplier):</label>
+                        <input type="number" step="0.1" id="sundayOtRate" class="form-control" placeholder="e.g. 1.5 or 2.0">
+                    </div>
                 </div>
-                <div>
-                    <label>Public Holidays (YYYY-MM-DD):</label><br>
-                    <input type="text" id="publicHolidays" placeholder="e.g. 2026-08-15, 2026-08-21" class="form-control" style="width: 250px; padding: 6px;">
-                </div>
-                <div style="align-self: flex-end;">
-                    <button class="btn btn-success" onclick="generateDetailedReport()">📊 View Report</button>
+                <button class="btn btn-primary" onclick="saveCompanySettings()">Save Settings</button>
+            </div>
+
+            <!-- 👥 2. Employee List -->
+            <div class="card">
+                <h2>👥 Employee List</h2>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Emp ID</th>
+                                <th>Name</th>
+                                <th>Hourly Rate ($)</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeeTable">
+                            <tr><td colspan="5">Loading employees...</td></tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
-            <div style="overflow-x: auto;">
-                <table>
-                    <thead>
-                        <tr style="background: #e9ecef;">
-                            <th>Emp ID</th>
-                            <th>Name</th>
-                            <th>Date</th>
-                            <th>Status</th>
-                            <th>Hours Credited</th>
-                        </tr>
-                    </thead>
-                    <tbody id="detailedReportTable">
-                        <tr><td colspan="5">Select month and click 'View Report'.</td></tr>
-                    </tbody>
-                </table>
+            <!-- ➕ 3. Register New Employee with Biometric -->
+            <div class="card">
+                <h2>➕ Register New Employee (With Biometric)</h2>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 200px;">
+                        <label>Employee ID:</label>
+                        <input type="text" id="regEmpId" class="form-control" placeholder="e.g. EMP101">
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label>Employee Name:</label>
+                        <input type="text" id="regName" class="form-control" placeholder="e.g. Tanvir Islam">
+                    </div>
+                    <div style="flex: 1; min-width: 200px;">
+                        <label>Hourly Rate ($):</label>
+                        <input type="number" id="regRate" class="form-control" placeholder="e.g. 10">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="registerEmployee()">Register & Scan Fingerprint</button>
             </div>
+
+            <!-- 💰 4. Monthly Payroll -->
+            <div class="card">
+                <h2>💰 Monthly Salary Report</h2>
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
+                    <input type="month" id="selectedMonth" class="form-control" style="width: auto;">
+                    <button class="btn btn-success" onclick="loadMonthlyPayroll()">Generate Payroll</button>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Emp ID</th>
+                                <th>Name</th>
+                                <th>Hourly Rate</th>
+                                <th>Total Hours</th>
+                                <th>OT Hours</th>
+                                <th>Total Salary</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payrollTable">
+                            <tr><td colspan="7" style="text-align: center;">Select a month and click Generate Payroll</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 📅 5. Daily Attendance & Public Holiday Report -->
+            <div class="card">
+                <h2>📅 Daily Attendance & Public Holiday Report</h2>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px;">
+                    <div>
+                        <label>Select Month & Year:</label><br>
+                        <input type="month" id="reportMonth" class="form-control" style="padding: 6px; width: auto;">
+                    </div>
+                    <div>
+                        <label>Public Holidays (YYYY-MM-DD):</label><br>
+                        <input type="text" id="publicHolidays" placeholder="e.g. 2026-08-15, 2026-08-21" class="form-control" style="width: 250px; padding: 6px;">
+                    </div>
+                    <div style="align-self: flex-end;">
+                        <button class="btn btn-success" onclick="generateDetailedReport()">📊 View Report</button>
+                    </div>
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr style="background: #e9ecef;">
+                                <th>Emp ID</th>
+                                <th>Name</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Hours Credited</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailedReportTable">
+                            <tr><td colspan="5">Select month and click 'View Report'.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
         </div>
 
     </div>
 
     <script>
-        // Load Company Settings
+        // --- Admin Login & Register Logic ---
+        async function createAdminAccount() {
+            const username = document.getElementById('regUser').value;
+            const password = document.getElementById('regPass').value;
+            const role = document.getElementById('regRole').value;
+
+            if(!username || !password) return alert('Please enter username and password!');
+
+            const res = await fetch('/api/admin/register-user', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, role })
+            });
+            const data = await res.json();
+            if(res.ok) {
+                alert('Admin account created successfully! Now login.');
+                document.getElementById('regUser').value = '';
+                document.getElementById('regPass').value = '';
+            } else {
+                alert(data.error || 'Failed to create account.');
+            }
+        }
+
+        async function adminLogin() {
+            const username = document.getElementById('loginUser').value;
+            const password = document.getElementById('loginPass').value;
+
+            if(!username || !password) return alert('Please enter username and password!');
+
+            const res = await fetch('/api/admin/login-user', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            if(res.ok) {
+                alert(`Welcome ${data.username}! Access Granted.`);
+                document.getElementById('authSection').style.display = 'none';
+                document.getElementById('mainDashboard').style.display = 'block';
+                document.getElementById('welcomeMsg').innerText = `Welcome, ${data.username} (${data.role})`;
+                
+                // Load original Dashboard Settings
+                loadCompanySettings();
+                loadEmployees();
+            } else {
+                alert(data.error || 'Invalid credentials!');
+            }
+        }
+
+        function logout() {
+            location.reload();
+        }
+
+        // --- Original Dashboard Functions (হুবহু আগের কোড) ---
         async function loadCompanySettings() {
             try {
                 const res = await fetch('/api/settings');
@@ -162,7 +265,6 @@
             } catch(e) { console.error(e); }
         }
 
-        // Save Settings
         async function saveCompanySettings() {
             const companyName = document.getElementById('companyName').value;
             const shiftHours = document.getElementById('shiftHours').value;
@@ -176,7 +278,6 @@
             if(res.ok) alert('Settings Saved Successfully!');
         }
 
-        // Load Employee List with Activate/Deactivate & Delete Buttons
         async function loadEmployees() {
             try {
                 const res = await fetch('/api/employees');
@@ -203,7 +304,6 @@
             } catch (err) { console.error(err); }
         }
 
-        // Register Employee
         async function registerEmployee() {
             const empId = document.getElementById('regEmpId').value;
             const name = document.getElementById('regName').value;
@@ -219,13 +319,12 @@
 
             if(res.ok) {
                 alert('Employee registered successfully!');
-                location.reload();
+                loadEmployees();
             } else {
                 alert('Failed to register employee.');
             }
         }
 
-        // Load Monthly Payroll
         async function loadMonthlyPayroll() {
             const monthVal = document.getElementById('selectedMonth').value;
             if(!monthVal) return alert('Select a month!');
@@ -257,7 +356,6 @@
             } catch (err) { console.error(err); }
         }
 
-        // Generate Detailed Attendance Report
         async function generateDetailedReport() {
             const monthValue = document.getElementById('reportMonth').value;
             const holidays = document.getElementById('publicHolidays').value;
@@ -291,7 +389,6 @@
             });
         }
 
-        // Toggle Status (Activate / Deactivate)
         async function toggleStatus(empId, currentStatus) {
             const newStatus = currentStatus === 'inactive' ? 'active' : 'inactive';
             const res = await fetch(`/api/employees/${empId}/status`, {
@@ -300,25 +397,20 @@
                 body: JSON.stringify({ status: newStatus })
             });
             if (res.ok) { 
-                alert(`Employee status updated to ${newStatus}!`); 
-                location.reload(); 
+                alert(`Status updated to ${newStatus}!`); 
+                loadEmployees(); 
             }
         }
 
-        // Delete Employee Completely
         async function deleteEmployee(empId) {
             if (confirm(`Are you sure you want to delete employee ${empId}?`)) {
                 const res = await fetch(`/api/employees/${empId}`, { method: 'DELETE' });
                 if (res.ok) { 
                     alert('Employee deleted successfully!'); 
-                    location.reload(); 
+                    loadEmployees(); 
                 }
             }
         }
-
-        // Initialize Page Data
-        loadCompanySettings();
-        loadEmployees();
     </script>
 </body>
 </html>
