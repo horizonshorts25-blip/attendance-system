@@ -23,7 +23,7 @@
 <body>
     <div class="container">
 
-        <!-- 🔐 HR / Admin Access Panel (লগইন ও নতুন এডমিন অ্যাকাউন্ট তৈরি) -->
+        <!-- 🔐 HR / Admin Access Panel -->
         <div id="authSection" class="card" style="max-width: 850px; margin: 30px auto; padding: 25px;">
             <h2 style="text-align: center; color: #007bff; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px;">🛡️ HR / Admin Access Portal</h2>
             
@@ -63,7 +63,7 @@
             </div>
         </div>
 
-        <!-- 🏢 Main Protected Dashboard (আগের সব ফিচার হুবহু নিচে আছে) -->
+        <!-- 🏢 Main Protected Dashboard -->
         <div id="mainDashboard" style="display: none;">
             
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: #fff; padding: 15px; border-radius: 8px;">
@@ -199,7 +199,6 @@
     </div>
 
     <script>
-        // --- Admin Login & Register Logic ---
         async function createAdminAccount() {
             const username = document.getElementById('regUser').value;
             const password = document.getElementById('regPass').value;
@@ -240,7 +239,7 @@
                 document.getElementById('mainDashboard').style.display = 'block';
                 document.getElementById('welcomeMsg').innerText = `Welcome, ${data.username} (${data.role})`;
                 
-                // Load original Dashboard Settings
+                // সাথে সাথে সেটিংস ও এমপ্লয়ী লিস্ট লোড হবে
                 loadCompanySettings();
                 loadEmployees();
             } else {
@@ -252,7 +251,6 @@
             location.reload();
         }
 
-        // --- Original Dashboard Functions (হুবহু আগের কোড) ---
         async function loadCompanySettings() {
             try {
                 const res = await fetch('/api/settings');
@@ -284,6 +282,10 @@
                 const employees = await res.json();
                 const table = document.getElementById('employeeTable');
                 table.innerHTML = '';
+                if(employees.length === 0) {
+                    table.innerHTML = '<tr><td colspan="5">No employees found.</td></tr>';
+                    return;
+                }
                 employees.forEach(emp => {
                     const isInactive = emp.status === 'inactive';
                     table.innerHTML += `
